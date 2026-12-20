@@ -9,7 +9,6 @@ local function orientCamera(character)
     local hrp = character:WaitForChild("HumanoidRootPart", 10)
     if not hrp then return end
     hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + FLAT_DIR * 50)
-    -- Apply after CameraModule finishes initial CharacterAdded reset
     task.wait(0.35)
     local cam = workspace.CurrentCamera
     if cam then
