@@ -67,7 +67,7 @@ local ALLOWED_SHORE_MATS: {[Enum.Material]: boolean} = {
 	[Enum.Material.Rock] = true,
 }
 
-local SPAWN_POS = Vector3.new(-906.09, 79.04, -724.08)
+local SPAWN_POS = Vector3.new(-1694.85, 3.79, -981.87)
 local SPAWN_CLEAR_SQ = 11 * 11
 
 local poolFolder = Instance.new("Folder")

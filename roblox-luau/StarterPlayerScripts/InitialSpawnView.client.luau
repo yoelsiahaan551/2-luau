@@ -2,7 +2,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 
-local LOOK_DIR = Vector3.new(-0.8321, -0.0251, 0.5535).Unit
+local LOOK_DIR = Vector3.new(-0.7054, -0.0064, -0.7088).Unit
 local FLAT_DIR = Vector3.new(LOOK_DIR.X, 0, LOOK_DIR.Z).Unit
 
 local function orientCamera(character)
@@ -14,7 +14,7 @@ local function orientCamera(character)
     local cam = workspace.CurrentCamera
     if cam then
         cam.CameraType = Enum.CameraType.Custom
-        local camPos = hrp.Position - FLAT_DIR * 12.6 + Vector3.new(0, 3.2, 0)
+        local camPos = hrp.Position - FLAT_DIR * 10.5 + Vector3.new(0, 3.6, 0)
         cam.CFrame = CFrame.lookAt(camPos, hrp.Position + LOOK_DIR * 250)
         RunService.RenderStepped:Wait()
         cam.CFrame = CFrame.lookAt(camPos, hrp.Position + LOOK_DIR * 250)
