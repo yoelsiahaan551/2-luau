@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+processed/
+processed_v2/
+processed_v3/
+metadata/
+validation_screenshots/
+*.py
+*.json
+*.md
+*.tif
+*.npy
+*.b64
+*.jpg
+*.png
