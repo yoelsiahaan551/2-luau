@@ -1,12 +1,13 @@
--- Silky-Smooth Precision Jump & Relaxed Soft-Landing Controller
--- Uses C1-continuous smoothstep lift blending across vel.Y so there is ZERO apex snag/hit!
+-- Dreamy Symmetrical Floaty Jump & Relaxed Soft-Landing Controller
+-- Buoyant low-gravity feel BOTH going UP (~0.32g) and coming DOWN (~0.22g),
+-- zero apex snag, calm launch, ~19.5 stud peak, and gentle touchdown!
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ws = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 
-local BASE_JUMP_HEIGHT = 15.0 -- Elevated breezy jump (~19.5-20 stud peak) with smooth float
+local BASE_JUMP_HEIGHT = 6.2 -- Calm launch; with ~0.68 lift going up, reaches ~19.5 studs smoothly!
 
 local function smoothstep(edge0: number, edge1: number, x: number): number
 	local t = math.clamp((x - edge0) / (edge1 - edge0), 0, 1)
@@ -25,7 +26,7 @@ local function setupCharacter(char: Model)
 	att.Name = "SoftLandingAttachment"
 	att.Parent = hrp
 
-	-- Pure vertical smooth lift (zero horizontal push — 100% crisp WASD control)
+	-- Pure vertical dreamy float force (zero horizontal drift — 100% crisp WASD control)
 	local vf = Instance.new("VectorForce")
 	vf.Name = "SoftLandingForce"
 	vf.Attachment0 = att
@@ -35,7 +36,7 @@ local function setupCharacter(char: Model)
 	vf.Enabled = false
 	vf.Parent = hrp
 
-	local curLift = 0.0
+	local curLift = 0.68
 
 	local conn: RBXScriptConnection?
 	conn = RunService.Heartbeat:Connect(function(dt)
@@ -47,7 +48,7 @@ local function setupCharacter(char: Model)
 		local state = hum:GetState()
 		local isAirborne = (state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall)
 		if not isAirborne then
-			curLift = 0.0
+			curLift = 0.68 -- Pre-warmed at 0.68 so the very first frame of jump is immediately floaty!
 			vf.Enabled = false
 			vf.Force = Vector3.zero
 			return
@@ -57,19 +58,18 @@ local function setupCharacter(char: Model)
 		local velY = hrp.AssemblyLinearVelocity.Y
 		local grav = ws.Gravity
 
-		-- Continuous smoothstep transition across the entire jump arc (+22 down to -14 studs/s)
-		-- Zero step discontinuity at velY = 0 -> buttery-smooth natural apex!
-		local blend = smoothstep(36.0, -14.0, velY)
-		local targetLift = 0.06 + blend * 0.72 -- 0.06 rising -> ~0.44 at apex -> 0.78 gentle descent
+		-- Nearly symmetric dreamy buoyancy: 0.68 rising -> 0.73 apex -> 0.78 descending!
+		-- Feels slow, graceful, and weightless both going UP and coming DOWN with zero snag!
+		local blend = smoothstep(35.0, -14.0, velY)
+		local targetLift = 0.68 + blend * 0.10
 
-		-- Progressive soft air-cushion brake only when falling fast off hills (smooth curve, zero jerk)
+		-- Gentle air-drag cushion when jumping off steep Samosir slopes (keeps landing ~12 studs/s)
 		if velY < -11.5 then
 			local over = (-11.5 - velY)
-			targetLift += math.min(0.65, over * 0.065)
+			targetLift += math.min(0.55, over * 0.06)
 		end
 
-		-- Exponential smoothing for silky frame-to-frame force continuity
-		local alpha = 1 - math.exp(-dt * 14.0)
+		local alpha = 1 - math.exp(-dt * 12.0)
 		curLift += (targetLift - curLift) * alpha
 
 		vf.Force = Vector3.new(0, mass * grav * curLift, 0)
