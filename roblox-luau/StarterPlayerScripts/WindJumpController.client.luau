@@ -6,7 +6,7 @@ local ws = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 
-local BASE_JUMP_HEIGHT = 6.2 -- Produces a precise, natural ~9.0 stud peak with smooth float
+local BASE_JUMP_HEIGHT = 12.0 -- Sweet-spot elevated jump (~15.5-16 stud peak) with smooth float
 
 local function smoothstep(edge0: number, edge1: number, x: number): number
 	local t = math.clamp((x - edge0) / (edge1 - edge0), 0, 1)
@@ -59,7 +59,7 @@ local function setupCharacter(char: Model)
 
 		-- Continuous smoothstep transition across the entire jump arc (+22 down to -14 studs/s)
 		-- Zero step discontinuity at velY = 0 -> buttery-smooth natural apex!
-		local blend = smoothstep(22.0, -14.0, velY)
+		local blend = smoothstep(30.0, -14.0, velY)
 		local targetLift = 0.06 + blend * 0.72 -- 0.06 rising -> ~0.44 at apex -> 0.78 gentle descent
 
 		-- Progressive soft air-cushion brake only when falling fast off hills (smooth curve, zero jerk)
