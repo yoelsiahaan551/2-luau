@@ -14,31 +14,33 @@ local isMobile = (UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 local MAX_RADIUS = if isMobile then 108 else 142
 local FADE_START = if isMobile then 72 else 96
 local WIND_RADIUS = if isMobile then 64 else 92
-local FINE_CELL = if isMobile then 12 else 9
-local COARSE_CELL = if isMobile then 30 else 25
+local FINE_CELL = if isMobile then 11 else 8
+local COARSE_CELL = if isMobile then 12 else 9
 local SHORE_CELL = if isMobile then 13 else 10
 local REFRESH_MOVE_DIST = if isMobile then 7.0 else 5.0
 local REFRESH_INTERVAL = if isMobile then 0.16 else 0.11
 
 local GRASS_TINTS = {
-	Color3.fromRGB(108, 118, 48), -- sun-kissed olive meadow
-	Color3.fromRGB(92, 106, 42),  -- natural highland grass
-	Color3.fromRGB(82, 98, 38),   -- deep natural green
-	Color3.fromRGB(118, 122, 52), -- warm golden-olive tip base
-	Color3.fromRGB(74, 90, 36),   -- rich shaded green
+	Color3.fromRGB(112, 128, 54), -- sunlit spring meadow green
+	Color3.fromRGB(96, 116, 48),  -- fresh Japanese park green
+	Color3.fromRGB(84, 104, 42),  -- lush natural grass
+	Color3.fromRGB(122, 132, 58), -- warm golden-hour grass tip
+	Color3.fromRGB(74, 94, 38),   -- rich shaded moss green
 }
 
 local FERN_TINTS = {
-	Color3.fromRGB(174, 194, 136),
-	Color3.fromRGB(146, 172, 120),
-	Color3.fromRGB(196, 208, 148),
-	Color3.fromRGB(134, 160, 114),
+	Color3.fromRGB(255, 192, 222),
+	Color3.fromRGB(255, 170, 210),
+	Color3.fromRGB(255, 216, 236),
+	Color3.fromRGB(246, 152, 198),
+	Color3.fromRGB(255, 230, 242),
 }
 
 local BUSH_TINTS = {
-	Color3.fromRGB(152, 174, 122),
-	Color3.fromRGB(134, 158, 112),
-	Color3.fromRGB(172, 188, 134),
+	Color3.fromRGB(255, 186, 218),
+	Color3.fromRGB(255, 210, 232),
+	Color3.fromRGB(248, 160, 204),
+	Color3.fromRGB(255, 226, 238),
 }
 
 local ROCK_TINTS_WET = {
@@ -69,6 +71,24 @@ local ALLOWED_SHORE_MATS: {[Enum.Material]: boolean} = {
 
 local SPAWN_POS = Vector3.new(-1694.85, 3.79, -981.87)
 local SPAWN_CLEAR_SQ = 11 * 11
+local BIANGLALA_POS = Vector3.new(-1655.0, 5.0, -215.0)
+local BIANGLALA_CLEAR_SQ = 44 * 44
+local BENCH_SPOTS = {
+	Vector3.new(-1697.42, 5.0, -952.89),
+	Vector3.new(-1702.02, 5.0, -262.02),
+	Vector3.new(-1708.63, 5.0, -877.30),
+	Vector3.new(-1317.20, 5.0, -766.50),
+	Vector3.new(-1308.90, 5.0, -783.90),
+	-- PicnicTable_SakuraShade (10.4x9.2 footprint)
+	Vector3.new(-1328.00, 5.0, -742.00),
+	Vector3.new(-1326.50, 5.0, -746.00),
+	Vector3.new(-1329.50, 5.0, -738.00),
+	-- PicnicTable_LakesideSunset (10.4x9.2 footprint)
+	Vector3.new(-1698.50, 5.0, -915.00),
+	Vector3.new(-1698.00, 5.0, -919.00),
+	Vector3.new(-1699.00, 5.0, -911.00),
+}
+local BENCH_CLEAR_SQ = 5 * 5
 
 local poolFolder = Instance.new("Folder")
 poolFolder.Name = "ClientDynamicFoliagePool"
@@ -86,7 +106,7 @@ local function patchDensity(wx: number, wz: number): number
 end
 
 type TemplateSpec = {
-	template: MeshPart,
+	template: BasePart,
 	baseSize: Vector3,
 	category: string, -- "grass" | "fern" | "bush" | "shoreRock"
 	flex: number,
@@ -97,7 +117,7 @@ type TemplateSpec = {
 local specs: {TemplateSpec} = {}
 local function addSpec(name: string, category: string, flex: number, embed: number, pcCount: number, mobCount: number)
 	local tpl = templatesFolder:FindFirstChild(name)
-	if tpl and tpl:IsA("MeshPart") then
+	if tpl and tpl:IsA("BasePart") then
 		table.insert(specs, {
 			template = tpl,
 			baseSize = tpl:GetAttribute("BaseSize") or tpl.Size,
@@ -109,23 +129,19 @@ local function addSpec(name: string, category: string, flex: number, embed: numb
 	end
 end
 
-addSpec("SlenderGrass_Meadow", "grass",     0.85, 0.25, 46, 22)
-addSpec("SlenderGrass_Tall",   "grass",     0.95, 0.25, 42, 20)
-addSpec("SlenderGrass_Fine",   "grass",     1.05, 0.22, 36, 18)
-addSpec("Fern_A",         "fern",      0.55, 0.42, 12, 6)
-addSpec("Fern_B",         "fern",      0.52, 0.42, 10, 5)
-addSpec("Fern_C",         "fern",      0.48, 0.50, 8, 4)
-addSpec("Fern_D",         "fern",      0.62, 0.35, 10, 5)
-addSpec("SagoPalm_A",     "fern",      0.45, 0.40, 6, 3)
-addSpec("TropicalBush_A", "bush",      0.30, 0.65, 12, 5)
-addSpec("TropicalBush_B", "bush",      0.26, 0.75, 10, 4)
+addSpec("SlenderGrass_Meadow", "grass",     0.85, 0.25, 52, 24)
+addSpec("SlenderGrass_Tall",   "grass",     0.95, 0.25, 44, 20)
+addSpec("SlenderGrass_Fine",   "grass",     1.05, 0.22, 38, 18)
+addSpec("SakuraPinkTuft_A",    "bush",      0.90, 0.22, 72, 32)
+addSpec("SakuraPinkTuft_B",    "bush",      0.98, 0.22, 68, 30)
+addSpec("SakuraPinkTuft_C",    "bush",      1.05, 0.20, 60, 26)
 addSpec("ShoreRock_A",    "shoreRock", 0.00, 0.42, 14, 7)
 addSpec("ShoreRock_B",    "shoreRock", 0.00, 0.35, 14, 7)
 
 if #specs == 0 then return end
 
 type PoolSlot = {
-	part: MeshPart,
+	part: BasePart,
 	sa: SurfaceAppearance?,
 	baseSize: Vector3,
 	flex: number,
@@ -190,7 +206,6 @@ for i, sp in ipairs(specs) do
 	else
 		table.insert(fineIndices, i)
 		if sp.category == "grass" then
-			table.insert(fineIndices, i)
 			table.insert(shoreReedIndices, i)
 		end
 	end
@@ -294,6 +309,7 @@ local function mountSlot(key: string, specIdx: number, slot: PoolSlot, hit: Grou
 	local back = right:Cross(up).Unit
 	local baseRot = CFrame.fromMatrix(Vector3.zero, right, up, back)
 
+
 	slot.active = true
 	slot.cellKey = key
 	slot.rootPos = hit.pos - up * (slot.embed * scaleMult)
@@ -323,11 +339,14 @@ local function placeLandCell(layerTag: string, gx: number, gz: number, cellSize:
 
 	local sdx = wx - SPAWN_POS.X
 	local sdz = wz - SPAWN_POS.Z
-	if isBushLayer and (sdx * sdx + sdz * sdz) < (42 * 42) then return end
+	if isBushLayer and (sdx * sdx + sdz * sdz) < (4 * 4) then return end
 	if (sdx * sdx + sdz * sdz) < SPAWN_CLEAR_SQ then return end
+	local bdx, bdz = wx - BIANGLALA_POS.X, wz - BIANGLALA_POS.Z
+	if (bdx * bdx + bdz * bdz) < BIANGLALA_CLEAR_SQ then return end
+	for _, bp in ipairs(BENCH_SPOTS) do local dx2, dz2 = wx - bp.X, wz - bp.Z if (dx2 * dx2 + dz2 * dz2) < BENCH_CLEAR_SQ then return end end
 
 	local density = patchDensity(wx, wz)
-	local threshold = if isBushLayer then (0.36 * density) else (0.76 * (0.45 + 0.55 * density))
+	local threshold = if isBushLayer then (0.78 * (0.55 + 0.45 * density)) else (0.82 * (0.50 + 0.50 * density))
 	if hExist > threshold then return end
 
 	local hit = sampleTerrainRaw(key, wx, wz, centerPos.Y)
@@ -400,6 +419,25 @@ local function placeShoreCell(gx: number, gz: number, centerPos: Vector3)
 	mountSlot(key, specIdx, slot, hit, gx, gz, scaleMult)
 end
 
+local function buildSortedOffsets(cellSize: number, maxRadius: number): {{number}}
+	local r = math.ceil(maxRadius / cellSize)
+	local rSqLimit = (r + 0.5) * (r + 0.5)
+	local list: {{number}} = {}
+	for dx = -r, r do
+		for dz = -r, r do
+			local d2 = dx * dx + dz * dz
+			if d2 <= rSqLimit then
+				table.insert(list, {dx, dz, d2})
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a[3] < b[3] end)
+	return list
+end
+
+local fineOffsets = buildSortedOffsets(FINE_CELL, MAX_RADIUS)
+local coarseOffsets = buildSortedOffsets(COARSE_CELL, MAX_RADIUS)
+
 local lastRefreshPos = Vector3.new(1e9, 1e9, 1e9)
 local lastRefreshTime = 0
 
@@ -415,22 +453,16 @@ local function refreshPool(centerPos: Vector3)
 		end
 	end
 
-	local fineRange = math.ceil(MAX_RADIUS / FINE_CELL)
 	local cgx = math.floor(centerPos.X / FINE_CELL)
 	local cgz = math.floor(centerPos.Z / FINE_CELL)
-	for dx = -fineRange, fineRange do
-		for dz = -fineRange, fineRange do
-			placeLandCell("F", cgx + dx, cgz + dz, FINE_CELL, centerPos, false)
-		end
+	for _, off in ipairs(fineOffsets) do
+		placeLandCell("F", cgx + off[1], cgz + off[2], FINE_CELL, centerPos, false)
 	end
 
-	local coarseRange = math.ceil(MAX_RADIUS / COARSE_CELL)
 	local bgx = math.floor(centerPos.X / COARSE_CELL)
 	local bgz = math.floor(centerPos.Z / COARSE_CELL)
-	for dx = -coarseRange, coarseRange do
-		for dz = -coarseRange, coarseRange do
-			placeLandCell("B", bgx + dx, bgz + dz, COARSE_CELL, centerPos, true)
-		end
+	for _, off in ipairs(coarseOffsets) do
+		placeLandCell("B", bgx + off[1], bgz + off[2], COARSE_CELL, centerPos, true)
 	end
 
 	-- Populate volcanic shoreline cobbles & lakeside reeds whenever near lake elevation!
@@ -521,3 +553,4 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+
