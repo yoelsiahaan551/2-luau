@@ -78,11 +78,11 @@ local BENCH_SPOTS = {
 	Vector3.new(-1702.02, 5.0, -262.02),
 	Vector3.new(-1708.63, 5.0, -877.30),
 	Vector3.new(-1317.20, 5.0, -766.50),
-	Vector3.new(-1308.90, 5.0, -783.90),
+	Vector3.new(-1306.18, 5.0, -790.66),
 	-- PicnicTable_SakuraShade (10.4x9.2 footprint)
-	Vector3.new(-1328.00, 5.0, -742.00),
-	Vector3.new(-1326.50, 5.0, -746.00),
-	Vector3.new(-1329.50, 5.0, -738.00),
+	Vector3.new(-1340.00, 5.0, -728.00),
+	Vector3.new(-1338.50, 5.0, -732.00),
+	Vector3.new(-1341.50, 5.0, -724.00),
 	-- PicnicTable_LakesideSunset (10.4x9.2 footprint)
 	Vector3.new(-1698.50, 5.0, -915.00),
 	Vector3.new(-1698.00, 5.0, -919.00),
