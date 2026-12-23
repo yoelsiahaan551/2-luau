@@ -1,5 +1,5 @@
--- High-Performance Long-Range Object-Pooled 3D Green Grass, Far-Visible Sakura Pink Tufts & Shoreline Stones
--- Eliminates pool starvation (instant farthest-slot recycling) & extends pink grass visibility smoothly out to 340 studs!
+-- Lightweight Object-Pooled 3D Green Grass Accents & Shoreline Stones (Zero Pink Grass -> High FPS!)
+-- Terrain GPU grass covers the wide rolling meadow seamlessly; this pool only adds light near-range accents.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,23 +12,14 @@ if not templatesFolder then return end
 
 local isMobile = (UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 
--- Green grass radius (near-mid dense 3D grass; terrain decoration covers far green seamlessly)
-local GRASS_MAX_RADIUS  = if isMobile then 112 else 155
-local GRASS_FADE_START  = if isMobile then 78  else 110
+local GRASS_MAX_RADIUS  = if isMobile then 88  else 125
+local GRASS_FADE_START  = if isMobile then 60  else 88
+local WIND_RADIUS       = if isMobile then 48  else 72
+local FINE_CELL         = if isMobile then 12  else 9.5
+local SHORE_CELL        = if isMobile then 14  else 11
 
--- Pink Sakura tuft radius (dual-band: dense swaying near/mid + far meadow carpet visible across the whole plain!)
-local PINK_NEAR_RADIUS  = if isMobile then 118 else 160
-local PINK_MAX_RADIUS   = if isMobile then 215 else 340
-local PINK_FADE_START   = if isMobile then 155 else 245
-
-local WIND_RADIUS       = if isMobile then 60  else 88
-local FINE_CELL         = if isMobile then 11  else 8.5
-local PINK_NEAR_CELL    = if isMobile then 12  else 10
-local PINK_FAR_CELL     = if isMobile then 22  else 19
-local SHORE_CELL        = if isMobile then 13  else 10
-
-local REFRESH_MOVE_DIST = if isMobile then 4.5 else 3.0
-local REFRESH_INTERVAL  = if isMobile then 0.10 else 0.06
+local REFRESH_MOVE_DIST = if isMobile then 6.0 else 4.0
+local REFRESH_INTERVAL  = if isMobile then 0.22 else 0.14
 
 local GRASS_TINTS = {
 	Color3.fromRGB(112, 128, 54),
@@ -36,13 +27,6 @@ local GRASS_TINTS = {
 	Color3.fromRGB(84, 104, 42),
 	Color3.fromRGB(122, 132, 58),
 	Color3.fromRGB(74, 94, 38),
-}
-
-local BUSH_TINTS = {
-	Color3.fromRGB(255, 186, 218),
-	Color3.fromRGB(255, 210, 232),
-	Color3.fromRGB(248, 160, 204),
-	Color3.fromRGB(255, 226, 238),
 }
 
 local ROCK_TINTS_WET = {
@@ -73,11 +57,11 @@ local ALLOWED_SHORE_MATS: {[Enum.Material]: boolean} = {
 
 local SPAWN_POS = Vector3.new(-1694.85, 3.79, -981.87)
 local SPAWN_CLEAR_SQ = 11 * 11
-local BIANGLALA_POS = Vector3.new(-1655.0, 5.0, -215.0)
-local BIANGLALA_CLEAR_SQ = 44 * 44
+local BIANGLALA_POS = Vector3.new(-1660.0, 5.0, -520.0)
+local BIANGLALA_CLEAR_SQ = 48 * 48
 local BENCH_SPOTS = {
 	Vector3.new(-1697.42, 5.0, -952.89),
-	Vector3.new(-1702.02, 5.0, -262.02),
+	Vector3.new(-1707.02, 5.0, -567.02),
 	Vector3.new(-1708.63, 5.0, -877.30),
 	Vector3.new(-1317.20, 5.0, -766.50),
 	Vector3.new(-1307.06, 5.0, -789.28),
@@ -109,7 +93,7 @@ end
 type TemplateSpec = {
 	template: BasePart,
 	baseSize: Vector3,
-	category: string, -- "grass" | "pinkNear" | "pinkFar" | "shoreRock"
+	category: string, -- "grass" | "shoreRock"
 	flex: number,
 	embed: number,
 	maxRadius: number,
@@ -134,24 +118,12 @@ local function addSpec(name: string, category: string, flex: number, embed: numb
 	end
 end
 
--- Dense near-mid 3D green grass
-addSpec("SlenderGrass_Meadow", "grass",     0.85, 0.25, GRASS_MAX_RADIUS, GRASS_FADE_START, 60, 26)
-addSpec("SlenderGrass_Tall",   "grass",     0.95, 0.25, GRASS_MAX_RADIUS, GRASS_FADE_START, 50, 22)
-addSpec("SlenderGrass_Fine",   "grass",     1.05, 0.22, GRASS_MAX_RADIUS, GRASS_FADE_START, 44, 18)
-
--- Near-Mid swaying Sakura pink tufts (generous pool -> zero starvation!)
-addSpec("SakuraPinkTuft_A",    "pinkNear",  0.90, 0.22, PINK_NEAR_RADIUS, PINK_NEAR_RADIUS - 25, 130, 52)
-addSpec("SakuraPinkTuft_B",    "pinkNear",  0.98, 0.22, PINK_NEAR_RADIUS, PINK_NEAR_RADIUS - 25, 120, 48)
-addSpec("SakuraPinkTuft_C",    "pinkNear",  1.05, 0.20, PINK_NEAR_RADIUS, PINK_NEAR_RADIUS - 25, 110, 44)
-
--- Far-Range Sakura pink meadow tufts (static, zero shadow overhead -> visible seamlessly out to 340 studs!)
-addSpec("SakuraPinkTuft_A",    "pinkFar",   0.00, 0.24, PINK_MAX_RADIUS,  PINK_FADE_START,  150, 52)
-addSpec("SakuraPinkTuft_B",    "pinkFar",   0.00, 0.24, PINK_MAX_RADIUS,  PINK_FADE_START,  110, 38)
-addSpec("SakuraPinkTuft_C",    "pinkFar",   0.00, 0.22, PINK_MAX_RADIUS,  PINK_FADE_START,   95, 32)
-
--- Shoreline volcanic stones
-addSpec("ShoreRock_A",         "shoreRock", 0.00, 0.42, GRASS_MAX_RADIUS, GRASS_FADE_START,  14, 7)
-addSpec("ShoreRock_B",         "shoreRock", 0.00, 0.35, GRASS_MAX_RADIUS, GRASS_FADE_START,  14, 7)
+-- Lightweight green 3D grass accents + shoreline stones ONLY (no heavy pink grass!)
+addSpec("SlenderGrass_Meadow", "grass",     0.85, 0.25, GRASS_MAX_RADIUS, GRASS_FADE_START, 34, 14)
+addSpec("SlenderGrass_Tall",   "grass",     0.95, 0.25, GRASS_MAX_RADIUS, GRASS_FADE_START, 30, 12)
+addSpec("SlenderGrass_Fine",   "grass",     1.05, 0.22, GRASS_MAX_RADIUS, GRASS_FADE_START, 26, 10)
+addSpec("ShoreRock_A",         "shoreRock", 0.00, 0.42, GRASS_MAX_RADIUS, GRASS_FADE_START, 10, 5)
+addSpec("ShoreRock_B",         "shoreRock", 0.00, 0.35, GRASS_MAX_RADIUS, GRASS_FADE_START, 10, 5)
 
 if #specs == 0 then return end
 
@@ -179,23 +151,29 @@ local activeSlots: {PoolSlot} = {}
 local cellToSlot: {[string]: {specIdx: number, slot: PoolSlot}} = {}
 local HIDDEN_CF = CFrame.new(0, -10000, 0)
 
--- Instant pre-warm pool (no per-spec task.wait lag so pink grass appears immediately on frame 1!)
-for sIdx, spec in ipairs(specs) do
-	local list: {PoolSlot} = {}
-	local keepShadow = (spec.category == "shoreRock")
+local grassIndices: {number} = {}
+local shoreRockIndices: {number} = {}
+
+for specIdx, spec in ipairs(specs) do
+	if spec.category == "grass" then
+		table.insert(grassIndices, specIdx)
+	elseif spec.category == "shoreRock" then
+		table.insert(shoreRockIndices, specIdx)
+	end
+
+	local pool: {PoolSlot} = table.create(spec.poolCount)
 	for i = 1, spec.poolCount do
 		local clone = spec.template:Clone()
-		clone.Name = spec.category .. "_" .. i
 		clone.Anchored = true
 		clone.CanCollide = false
 		clone.CanTouch = false
 		clone.CanQuery = false
-		clone.CastShadow = keepShadow
+		clone.CastShadow = false
 		clone.CFrame = HIDDEN_CF
 		clone.Parent = poolFolder
 
 		local sa = clone:FindFirstChildOfClass("SurfaceAppearance")
-		table.insert(list, {
+		pool[i] = {
 			part = clone,
 			sa = sa,
 			baseSize = spec.baseSize,
@@ -212,30 +190,14 @@ for sIdx, spec in ipairs(specs) do
 			lastLod = -1,
 			phase = 0,
 			placedStatic = false,
-		})
+		}
 	end
-	poolsBySpec[sIdx] = list
-end
-
-local grassIndices: {number} = {}
-local pinkNearIndices: {number} = {}
-local pinkFarIndices: {number} = {}
-local shoreRockIndices: {number} = {}
-for i, sp in ipairs(specs) do
-	if sp.category == "pinkNear" then
-		table.insert(pinkNearIndices, i)
-	elseif sp.category == "pinkFar" then
-		table.insert(pinkFarIndices, i)
-	elseif sp.category == "shoreRock" then
-		table.insert(shoreRockIndices, i)
-	else
-		table.insert(grassIndices, i)
-	end
+	poolsBySpec[specIdx] = pool
 end
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
-rayParams.FilterDescendantsInstances = { Workspace.Terrain }
+rayParams.FilterDescendantsInstances = {Workspace.Terrain}
 rayParams.IgnoreWater = false
 
 type GroundHit = {
@@ -244,45 +206,57 @@ type GroundHit = {
 	normal: Vector3,
 	mat: Enum.Material,
 }
+
 local groundCache: {[string]: GroundHit} = {}
-local groundCacheCount = 0
+local cacheCount = 0
 
 local function sampleTerrainRaw(cellKey: string, wx: number, wz: number, refY: number): GroundHit
 	local cached = groundCache[cellKey]
 	if cached then return cached end
 
-	if groundCacheCount > 9000 then
+	if cacheCount > 4500 then
 		table.clear(groundCache)
-		groundCacheCount = 0
+		cacheCount = 0
 	end
 
 	local startY = math.max(refY + 120, 260)
 	local result = Workspace:Raycast(Vector3.new(wx, startY, wz), Vector3.new(0, -420, 0), rayParams)
-	local entry: GroundHit
+	local hit: GroundHit
 	if result and result.Material ~= Enum.Material.Water and result.Normal.Y >= 0.74 then
-		entry = {
-			valid = true,
-			pos = result.Position,
-			normal = result.Normal.Unit,
-			mat = result.Material,
-		}
+		hit = { valid = true, pos = result.Position, normal = result.Normal, mat = result.Material }
 	else
-		entry = {
-			valid = false,
-			pos = Vector3.zero,
-			normal = Vector3.yAxis,
-			mat = Enum.Material.Air,
-		}
+		hit = { valid = false, pos = Vector3.zero, normal = Vector3.yAxis, mat = Enum.Material.Air }
 	end
 	if result ~= nil then
-		groundCache[cellKey] = entry
-		groundCacheCount += 1
+		groundCache[cellKey] = hit
+		cacheCount += 1
 	end
-	return entry
+	return hit
+end
+
+local function isInExclusionZone(wx: number, wz: number): boolean
+	local dxs = wx - SPAWN_POS.X
+	local dzs = wz - SPAWN_POS.Z
+	if (dxs * dxs + dzs * dzs) < SPAWN_CLEAR_SQ then return true end
+
+	local dxb = wx - BIANGLALA_POS.X
+	local dzb = wz - BIANGLALA_POS.Z
+	if (dxb * dxb + dzb * dzb) < BIANGLALA_CLEAR_SQ then return true end
+
+	for _, bp in ipairs(BENCH_SPOTS) do
+		local dx = wx - bp.X
+		local dz = wz - bp.Z
+		if (dx * dx + dz * dz) < BENCH_CLEAR_SQ then return true end
+	end
+	return false
+end
+
+local function smoothstep(edge0: number, edge1: number, x: number): number
+	local t = math.clamp((x - edge0) / (edge1 - edge0), 0, 1)
+	return t * t * (3 - 2 * t)
 end
 
 local function releaseSlot(slot: PoolSlot)
-	if not slot.active then return end
 	if slot.cellKey then
 		cellToSlot[slot.cellKey] = nil
 		slot.cellKey = nil
@@ -293,42 +267,40 @@ local function releaseSlot(slot: PoolSlot)
 	slot.part.CFrame = HIDDEN_CF
 end
 
--- Acquire a free slot OR immediately recycle the farthest active slot if this new cell is closer (ZERO late pop-in!)
 local function acquireOrRecycleSlot(choices: {number}, preferredIdx: number, centerPos: Vector3, newDistSq: number): (PoolSlot?, number)
-	-- 1. Try preferred spec first
-	local prefList = poolsBySpec[preferredIdx]
-	if prefList then
-		for _, slot in ipairs(prefList) do
-			if not slot.active then return slot, preferredIdx end
+	local pool = poolsBySpec[preferredIdx]
+	if pool then
+		for i = 1, #pool do
+			if not pool[i].active then return pool[i], preferredIdx end
 		end
 	end
-	-- 2. Try any free slot in category
-	for _, altIdx in ipairs(choices) do
-		if altIdx ~= preferredIdx then
-			local list = poolsBySpec[altIdx]
-			if list then
-				for _, slot in ipairs(list) do
-					if not slot.active then return slot, altIdx end
+	for _, sIdx in ipairs(choices) do
+		if sIdx ~= preferredIdx then
+			local p = poolsBySpec[sIdx]
+			if p then
+				for i = 1, #p do
+					if not p[i].active then return p[i], sIdx end
 				end
 			end
 		end
 	end
-	-- 3. Pool full: recycle the FARTHEST active slot if it is meaningfully farther than our new cell!
+
 	local farthestSlot: PoolSlot? = nil
-	local farthestSpecIdx = preferredIdx
-	local farthestDistSq = newDistSq + 225 -- require at least ~15 studs advantage to avoid thrashing
-	for _, altIdx in ipairs(choices) do
-		local list = poolsBySpec[altIdx]
-		if list then
-			for _, slot in ipairs(list) do
-				if slot.active then
-					local dx = slot.rootPos.X - centerPos.X
-					local dz = slot.rootPos.Z - centerPos.Z
+	local farthestSpec = 0
+	local farthestDistSq = newDistSq + 140
+	for _, sIdx in ipairs(choices) do
+		local p = poolsBySpec[sIdx]
+		if p then
+			for i = 1, #p do
+				local sl = p[i]
+				if sl.active then
+					local dx = sl.rootPos.X - centerPos.X
+					local dz = sl.rootPos.Z - centerPos.Z
 					local d2 = dx * dx + dz * dz
 					if d2 > farthestDistSq then
 						farthestDistSq = d2
-						farthestSlot = slot
-						farthestSpecIdx = altIdx
+						farthestSlot = sl
+						farthestSpec = sIdx
 					end
 				end
 			end
@@ -336,110 +308,75 @@ local function acquireOrRecycleSlot(choices: {number}, preferredIdx: number, cen
 	end
 	if farthestSlot then
 		releaseSlot(farthestSlot)
-		return farthestSlot, farthestSpecIdx
+		return farthestSlot, farthestSpec
 	end
-	return nil, preferredIdx
+	return nil, 0
 end
 
 local function applySlotTint(slot: PoolSlot, spec: TemplateSpec, hTint: number, posY: number)
-	local palette
-	if spec.category == "grass" then palette = GRASS_TINTS
-	elseif spec.category == "shoreRock" then palette = if posY < 0.95 then ROCK_TINTS_WET else ROCK_TINTS_DRY
-	else palette = BUSH_TINTS end
-
+	local palette = if spec.category == "grass" then GRASS_TINTS
+		elseif posY < 0.95 then ROCK_TINTS_WET else ROCK_TINTS_DRY
 	local col = palette[math.clamp(math.floor(hTint * #palette) + 1, 1, #palette)]
 	if slot.sa then
-		pcall(function() slot.sa.Color = col end)
+		slot.sa.Color = col
+	else
+		slot.part.Color = col
 	end
-	slot.part.Color = col
-end
-
-local function smoothstep(edge0: number, edge1: number, x: number): number
-	local t = math.clamp((x - edge0) / (edge1 - edge0), 0, 1)
-	return t * t * (3 - 2 * t)
 end
 
 local function mountSlot(key: string, specIdx: number, slot: PoolSlot, hit: GroundHit, gx: number, gz: number, scaleMult: number)
 	local spec = specs[specIdx]
-	local yaw = hash2(gx, gz, 59) * math.pi * 2
-	local up = hit.normal
+	local yaw = hash2(gx, gz, 61) * math.pi * 2
+	local up = (hit.normal:Lerp(Vector3.yAxis, 0.35)).Unit
 	local ref = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
 	local right = up:Cross(ref)
-	if right.Magnitude < 1e-4 then right = Vector3.xAxis end
+	if right.Magnitude < 1e-3 then
+		right = up:Cross(Vector3.xAxis)
+	end
 	right = right.Unit
-	local back = right:Cross(up).Unit
-	local baseRot = CFrame.fromMatrix(Vector3.zero, right, up, back)
+	local fwd = right:Cross(up).Unit
 
 	slot.active = true
 	slot.cellKey = key
-	slot.rootPos = hit.pos - up * (slot.embed * scaleMult)
+	slot.rootPos = hit.pos - up * spec.embed
 	slot.upVec = up
-	slot.baseRot = baseRot
+	slot.baseRot = CFrame.fromMatrix(Vector3.zero, right, up, -fwd)
 	slot.scaleMult = scaleMult
 	slot.lastLod = -1
+	slot.phase = (hit.pos.X * 0.08 + hit.pos.Z * 0.06) + hash2(gx, gz, 89) * 1.4
 	slot.placedStatic = false
-	slot.phase = hit.pos.X * 0.068 - hit.pos.Z * 0.044
 
 	applySlotTint(slot, spec, hash2(gx, gz, 97), hit.pos.Y)
 	cellToSlot[key] = { specIdx = specIdx, slot = slot }
 end
 
-local function isInExclusionZone(wx: number, wz: number, isPink: boolean): boolean
-	local sdx = wx - SPAWN_POS.X
-	local sdz = wz - SPAWN_POS.Z
-	if isPink and (sdx * sdx + sdz * sdz) < (4 * 4) then return true end
-	if (sdx * sdx + sdz * sdz) < SPAWN_CLEAR_SQ then return true end
-	local bdx, bdz = wx - BIANGLALA_POS.X, wz - BIANGLALA_POS.Z
-	if (bdx * bdx + bdz * bdz) < BIANGLALA_CLEAR_SQ then return true end
-	for _, bp in ipairs(BENCH_SPOTS) do
-		local dx2, dz2 = wx - bp.X, wz - bp.Z
-		if (dx2 * dx2 + dz2 * dz2) < BENCH_CLEAR_SQ then return true end
-	end
-	return false
-end
-
-local function placeLandCell(
-	layerTag: string,
-	gx: number,
-	gz: number,
-	cellSize: number,
-	centerPos: Vector3,
-	choices: {number},
-	minRadSq: number,
-	maxRadSq: number,
-	seed: number,
-	baseProb: number,
-	scaleBoost: number,
-	isPink: boolean
-)
-	local key = layerTag .. ":" .. gx .. "," .. gz
+local function placeLandCell(gx: number, gz: number, centerPos: Vector3, maxRadSq: number)
+	local key = "F:" .. gx .. "," .. gz
 	if cellToSlot[key] then return end
 
-	local jx = (hash2(gx, gz, 11) - 0.5) * cellSize * 0.86
-	local jz = (hash2(gx, gz, 19) - 0.5) * cellSize * 0.86
-	local wx = (gx + 0.5) * cellSize + jx
-	local wz = (gz + 0.5) * cellSize + jz
+	local jx = (hash2(gx, gz, 11) - 0.5) * FINE_CELL * 0.86
+	local jz = (hash2(gx, gz, 19) - 0.5) * FINE_CELL * 0.86
+	local wx = (gx + 0.5) * FINE_CELL + jx
+	local wz = (gz + 0.5) * FINE_CELL + jz
 
 	local dx = wx - centerPos.X
 	local dz = wz - centerPos.Z
 	local d2 = dx * dx + dz * dz
-	if d2 < minRadSq or d2 > maxRadSq then return end
+	if d2 > maxRadSq then return end
 
-	if isInExclusionZone(wx, wz, isPink) then return end
+	if isInExclusionZone(wx, wz) then return end
 
 	local density = patchDensity(wx, wz)
-	local threshold = baseProb * (0.55 + 0.45 * density)
-	if hash2(gx, gz, seed) > threshold then return end
+	if hash2(gx, gz, 7) > (0.65 * (0.55 + 0.45 * density)) then return end
 
 	local hit = sampleTerrainRaw(key, wx, wz, centerPos.Y)
 	if not hit.valid or not ALLOWED_LAND_MATS[hit.mat] or hit.pos.Y < 2.2 then return end
-	if isPink and hit.pos.Y > 116 then return end
 
-	local prefIdx = choices[math.clamp(math.floor(hash2(gx, gz, 43) * #choices) + 1, 1, #choices)]
-	local slot, specIdx = acquireOrRecycleSlot(choices, prefIdx, centerPos, d2)
+	local prefIdx = grassIndices[math.clamp(math.floor(hash2(gx, gz, 43) * #grassIndices) + 1, 1, #grassIndices)]
+	local slot, specIdx = acquireOrRecycleSlot(grassIndices, prefIdx, centerPos, d2)
 	if not slot then return end
 
-	local scaleMult = (0.78 + hash2(gx, gz, 73) * 0.62) * scaleBoost
+	local scaleMult = 0.78 + hash2(gx, gz, 73) * 0.55
 	mountSlot(key, specIdx, slot, hit, gx, gz, scaleMult)
 end
 
@@ -459,39 +396,27 @@ local function placeShoreCell(gx: number, gz: number, centerPos: Vector3)
 	if d2 > (GRASS_MAX_RADIUS * GRASS_MAX_RADIUS) then return end
 
 	local cluster = math.noise(wx * 0.032, wz * 0.032, 17.5)
-	if hash2(gx, gz, 53) > (0.52 + cluster * 0.35) then return end
+	if hash2(gx, gz, 53) > (0.48 + cluster * 0.30) then return end
 
 	local hit = sampleTerrainRaw(key, wx, wz, centerPos.Y)
 	if not hit.valid or not ALLOWED_SHORE_MATS[hit.mat] then return end
-	if hit.pos.Y < -0.45 or hit.pos.Y > 2.85 then return end
+	if hit.pos.Y < -0.45 or hit.pos.Y > 1.50 then return end
+	if #shoreRockIndices == 0 then return end
 
-	local choices: {number}
-	local scaleMult: number
-	if hit.pos.Y <= 1.45 then
-		choices = shoreRockIndices
-		scaleMult = 0.45 + hash2(gx, gz, 79) * 0.95
-	else
-		choices = grassIndices
-		scaleMult = 0.65 + hash2(gx, gz, 83) * 0.55
-	end
-	if #choices == 0 then return end
-
-	local prefIdx = choices[math.clamp(math.floor(hash2(gx, gz, 41) * #choices) + 1, 1, #choices)]
-	local slot, specIdx = acquireOrRecycleSlot(choices, prefIdx, centerPos, d2)
+	local prefIdx = shoreRockIndices[math.clamp(math.floor(hash2(gx, gz, 41) * #shoreRockIndices) + 1, 1, #shoreRockIndices)]
+	local slot, specIdx = acquireOrRecycleSlot(shoreRockIndices, prefIdx, centerPos, d2)
 	if not slot then return end
-	mountSlot(key, specIdx, slot, hit, gx, gz, scaleMult)
+	mountSlot(key, specIdx, slot, hit, gx, gz, 0.45 + hash2(gx, gz, 79) * 0.90)
 end
 
-local function buildSortedOffsets(cellSize: number, minRadius: number, maxRadius: number): {{number}}
+local function buildSortedOffsets(cellSize: number, maxRadius: number): {{number}}
 	local r = math.ceil(maxRadius / cellSize)
 	local rMaxSq = (r + 0.6) * (r + 0.6)
-	local rMin = math.max(0, math.floor((minRadius - cellSize) / cellSize))
-	local rMinSq = rMin * rMin
 	local list: {{number}} = {}
 	for dx = -r, r do
 		for dz = -r, r do
 			local d2 = dx * dx + dz * dz
-			if d2 >= rMinSq and d2 <= rMaxSq then
+			if d2 <= rMaxSq then
 				table.insert(list, {dx, dz, d2})
 			end
 		end
@@ -500,59 +425,32 @@ local function buildSortedOffsets(cellSize: number, minRadius: number, maxRadius
 	return list
 end
 
-local grassOffsets    = buildSortedOffsets(FINE_CELL,      0,                     GRASS_MAX_RADIUS)
-local pinkNearOffsets = buildSortedOffsets(PINK_NEAR_CELL, 0,                     PINK_NEAR_RADIUS)
-local pinkFarOffsets  = buildSortedOffsets(PINK_FAR_CELL,  PINK_NEAR_RADIUS - 22, PINK_MAX_RADIUS)
-
-local GRASS_MAX_SQ     = GRASS_MAX_RADIUS * GRASS_MAX_RADIUS
-local PINK_NEAR_MAX_SQ = PINK_NEAR_RADIUS * PINK_NEAR_RADIUS
-local PINK_FAR_MIN_SQ  = (PINK_NEAR_RADIUS - 24) * (PINK_NEAR_RADIUS - 24)
-local PINK_FAR_MAX_SQ  = PINK_MAX_RADIUS * PINK_MAX_RADIUS
+local grassOffsets = buildSortedOffsets(FINE_CELL, GRASS_MAX_RADIUS)
+local GRASS_MAX_SQ = GRASS_MAX_RADIUS * GRASS_MAX_RADIUS
 
 local lastRefreshPos = Vector3.new(1e9, 1e9, 1e9)
 local lastRefreshTime = 0
 
 local function refreshPool(centerPos: Vector3)
-	-- Release slots outside their own category's outer radius (no stale outer ring hogging slots!)
 	for _, entry in pairs(cellToSlot) do
 		local slot = entry.slot
 		local p = slot.rootPos
 		local dx = p.X - centerPos.X
 		local dz = p.Z - centerPos.Z
-		local d2 = dx * dx + dz * dz
 		local limit = slot.maxRadius + 10
-		if d2 > (limit * limit) then
-			releaseSlot(slot)
-		elseif specs[entry.specIdx].category == "pinkFar" and d2 < (PINK_FAR_MIN_SQ * 0.72) then
-			-- Release far-band slot once near-band takes over cleanly
+		if (dx * dx + dz * dz) > (limit * limit) then
 			releaseSlot(slot)
 		end
 	end
 
-	-- 1. Near-Mid 3D Green Grass
 	local cgx = math.floor(centerPos.X / FINE_CELL)
 	local cgz = math.floor(centerPos.Z / FINE_CELL)
 	for _, off in ipairs(grassOffsets) do
-		placeLandCell("F", cgx + off[1], cgz + off[2], FINE_CELL, centerPos, grassIndices, 0, GRASS_MAX_SQ, 7, 0.82, 1.0, false)
+		placeLandCell(cgx + off[1], cgz + off[2], centerPos, GRASS_MAX_SQ)
 	end
 
-	-- 2. Near-Mid Swaying Sakura Pink Tufts (dense & instant!)
-	local pnx = math.floor(centerPos.X / PINK_NEAR_CELL)
-	local pnz = math.floor(centerPos.Z / PINK_NEAR_CELL)
-	for _, off in ipairs(pinkNearOffsets) do
-		placeLandCell("PN", pnx + off[1], pnz + off[2], PINK_NEAR_CELL, centerPos, pinkNearIndices, 0, PINK_NEAR_MAX_SQ, 31, 0.78, 1.05, true)
-	end
-
-	-- 3. Far-Range Sakura Pink Meadow Carpet (visible seamlessly out to 340 studs!)
-	local pfx = math.floor(centerPos.X / PINK_FAR_CELL)
-	local pfz = math.floor(centerPos.Z / PINK_FAR_CELL)
-	for _, off in ipairs(pinkFarOffsets) do
-		placeLandCell("PF", pfx + off[1], pfz + off[2], PINK_FAR_CELL, centerPos, pinkFarIndices, PINK_FAR_MIN_SQ, PINK_FAR_MAX_SQ, 47, 0.76, 1.32, true)
-	end
-
-	-- 4. Shoreline Volcanic Cobbles
 	if centerPos.Y <= 45 then
-		local shoreRange = math.ceil(math.min(GRASS_MAX_RADIUS, 115) / SHORE_CELL)
+		local shoreRange = math.ceil(math.min(GRASS_MAX_RADIUS, 100) / SHORE_CELL)
 		local sgx = math.floor(centerPos.X / SHORE_CELL)
 		local sgz = math.floor(centerPos.Z / SHORE_CELL)
 		for dx = -shoreRange, shoreRange do
@@ -608,7 +506,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local lod = smoothstep(slot.maxRadius, slot.fadeStart, dist)
 		local effScale = slot.scaleMult * (0.12 + 0.88 * lod)
 
-		local lodChanged = (math.abs(lod - slot.lastLod) > 0.03)
+		local lodChanged = (math.abs(lod - slot.lastLod) > 0.04)
 		if lodChanged then
 			slot.lastLod = lod
 			slot.part.Size = slot.baseSize * effScale
@@ -635,7 +533,6 @@ RunService.RenderStepped:Connect(function(dt)
 				slot.placedStatic = true
 			end
 		elseif lodChanged or not slot.placedStatic then
-			-- Far pink tufts & shoreline stones: placed ONCE & never touched again until LOD changes!
 			slot.part.CFrame = (CFrame.new(slot.rootPos) * slot.baseRot) * CFrame.new(0, halfH, 0)
 			slot.placedStatic = true
 		end
