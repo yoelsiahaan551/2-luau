@@ -405,7 +405,7 @@ local function watchCharacter(char: Model)
 	destroyActiveKite()
 
 	local function checkEquip(child: Instance)
-		if child:IsA("Tool") and child.Name == "LayangLayang" then
+		if child:IsA("Tool") and (child.Name == "Layang" or child.Name == "LayangLayang" or child:GetAttribute("IsKite") == true) then
 			task.defer(function()
 				if child.Parent == char then
 					spawnActiveKite(child, char)

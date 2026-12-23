@@ -40,7 +40,7 @@ end
 
 local function isHoldingUmbrella(char: Model): boolean
 	for _, ch in ipairs(char:GetChildren()) do
-		if ch:IsA("Tool") and (ch.Name == "PayungBening" or ch:GetAttribute("IsUmbrella") == true) then
+		if ch:IsA("Tool") and ((ch.Name == "Payung" or ch.Name == "PayungBening") or ch:GetAttribute("IsUmbrella") == true) then
 			return true
 		end
 	end
